@@ -10,7 +10,7 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 # Load trained model
 model = CNN(num_classes=43).to(device)
-model.load_state_dict(torch.load("best_model.pth", map_location=device))
+model.load_state_dict(torch.load("best_model.pth", map_location=device, weights_only=True))
 model.eval()
 
 # Preprocessing
@@ -18,16 +18,19 @@ transform = transforms.Compose([
     transforms.ToTensor()
 ])
 
-# Load your YouTube video
+# The input clip is already cropped around a single sign.
 cap = cv2.VideoCapture("dataset/cropped.mp4")
+
+if not cap.isOpened():
+    raise RuntimeError("Cannot open dataset/cropped.mp4. Run from the repository root.")
 
 while cap.isOpened():
     ret, frame = cap.read()
     if not ret:
         break
 
-    # Resize to (32x32)
-    img = cv2.resize(frame, (32, 32))
+    # Training images use PIL RGB. OpenCV decodes video in BGR order.
+    img = cv2.cvtColor(cv2.resize(frame, (32, 32)), cv2.COLOR_BGR2RGB)
     img = transform(img).unsqueeze(0).to(device)
 
     # Prediction

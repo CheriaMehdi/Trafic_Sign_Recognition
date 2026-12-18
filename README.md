@@ -1,103 +1,43 @@
-# Traffic Sign Detection (GTSRB)
+# Traffic sign recognition | 43-class CNN
 
-A machine learning project for detecting and classifying German traffic signs using the GTSRB (German Traffic Sign Recognition Benchmark) dataset. This project uses a **Convolutional Neural Network (CNN)** trained on augmented traffic sign images to achieve high accuracy classification. The trained model is exported as a PyTorch `.pth` file and used for real-time video detection.
+A PyTorch classifier trained on the German Traffic Sign Recognition Benchmark (GTSRB). Given a **cropped sign**, the network predicts one of 43 classes. The video demo classifies the entire input frame and assumes the sign has already been isolated.
 
+[Model](neural_network/cnn.py) · [Training loop](training/training.py) · [Class labels](utils/constants.py) · [Video demo](test_video.py)
 
-## Prerequisites
+## Run the included example
 
-- Python 3.7 or higher
-- macOS, Linux, or Windows
-- ~0.5 GB of free disk space (for the dataset)
-- pip (Python package manager)
-- dataset https://www.kaggle.com/datasets/meowmeowmeowmeowmeow/gtsrb-german-traffic-sign
-
-## Installation
-
-### 1. Create Virtual Environment (Recommended)
+Use a Python virtual environment with a desktop display. Install PyTorch 2.0 or newer with a compatible torchvision build for the weights-only loader.
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-### 2. Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-If `requirements.txt` is not present, install manually:
-
-```bash
-pip install numpy pandas opencv-python Pillow matplotlib scikit-learn torch torchvision scipy
-```
-
-## Dataset
-
-The project uses the **GTSRB (German Traffic Sign Recognition Benchmark)** dataset from Kaggle.
-
-### Download Instructions:
-1. Visit: [GTSRB Dataset on Kaggle](https://www.kaggle.com/datasets/meowmeowmeowmeow/gtsrb-german-traffic-sign)
-2. Download the dataset
-3. Extract and place in `data/` folder:
-   - `data/Train/` (43 class folders with training images)
-   - `data/Test/` (test images and ground truth CSV)
-   - `data/Meta.csv` (class metadata)
-4. place it under dataset/ directly so it becomes dataset/gtsrb_dataset
-
-## Usage
-
-### Step 1: Train the Model
-
-```bash
-python main.py
-```
-
-This will:
-- Load and preprocess training data from `data/Train/`
-- Apply **data augmentation**
-- Train the **CNN model** on the augmented dataset
-- Evaluate on test set and generate performance metrics
-- Export the trained model as `traffic_sign_model.pth`
-
-### Step 2: Test on Video
-
-```bash
+git clone https://github.com/CheriaMehdi/Trafic_Sign_Recognition.git
+cd Trafic_Sign_Recognition
+python -m pip install -r requirements.txt "torch>=2.0"
 python test_video.py
 ```
 
-This will:
-- Load the pre-trained model from `traffic_sign_model.pth`
-- Process your video file frame-by-frame
-- Detect traffic signs in real-time
-- Display predictions and confidence scores
-- Generate an output video with annotated detections
+The script loads `best_model.pth`, reads `dataset/cropped.mp4` and overlays the predicted class. Press Escape to stop. Use only a trusted checkpoint. For a different clip, change the input path in the script.
 
-### Example Workflow
+## Train and evaluate
 
-```bash
-# 1. Activate environment
-source .venv/bin/activate
+Download [GTSRB](https://www.kaggle.com/datasets/meowmeowmeow/gtsrb-german-traffic-sign) and extract it under `dataset/gtsrb_dataset/`:
 
-# 2. Download and extract GTSRB dataset to data/ folder
-
-# 3. Train model (generates traffic_sign_model.pth)
-python main.py
-
-# 4. Test on video
-python test_video.py
+```text
+dataset/gtsrb_dataset/
+├── Train/      # one directory for each class, 0 to 42
+├── Test/       # image paths referenced by Test.csv
+├── Meta.csv
+└── Test.csv
 ```
 
-## Dataset Overview
+Run `python main.py` from the repository root with Tk available for Matplotlib. Back up the supplied checkpoint first if you want to keep it. Training writes the best checkpoint to the same filename.
 
-The GTSRB dataset contains:
-- **43 traffic sign classes** (labeled 0–42)
-- **39,209 training images** across 43 folders in `data/Train/`
-- **12,630 test images** in `data/Test/`
-- Image sizes: 32×32 to 224×224 pixels (variable)
-- Includes real-world conditions: lighting variations, rain, snow, etc.
+- The loader reserves a stratified 10% validation split. Training applies random rotation and colour jitter.
+- Five convolutional layers extract features from 32 × 32 RGB inputs. Pooling, dropout and a fully connected head produce 43 class scores.
+- The script reports test accuracy, per-class metrics and a confusion matrix. Evaluate the held-out test set separately from the video demonstration.
 
-Each class folder (e.g., `data/Train/0/`, `data/Train/1/`) contains images for a specific traffic sign type.
+## Interpreting predictions
+
+The model always selects a class, even if the frame contains no recognizable sign. Partial occlusion, motion blur and background clutter can change the prediction. A full road-scene application would also need a localization step.
 
 ## License
 
